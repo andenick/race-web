@@ -47,6 +47,20 @@ No "coming soon" placeholders — every page is backed by real data.
   the only client identifier is `sha256(ip + daily-rotating salt)` truncated to 16
   hex characters, and no user-agent, query string, referrer or cookie is stored.
 
+## Setup
+
+Run everything from the folder you cloned.
+
+1. Install the dependencies: `pip install -r app/requirements.txt`
+2. Copy `.env.example` to `.env`. Every variable in it is optional for running the site
+   (`DUBOIS_DATA_DIR` only matters for `build_bundle.py`; the data folder is not distributed here).
+3. Check the setup: `python scripts/check_setup.py` prints `OK` or `MISSING <name>: <how to fix>` for each
+   variable and exits 1 if a required one is missing.
+4. Start the app (see "Run locally" below).
+
+Host-side paths are resolved in one module, `paths.py` (command line, environment variable, `.env`,
+`portable_paths.toml`, then a default inside the repository).
+
 ## Run locally
 
 ```bash

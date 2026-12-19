@@ -159,7 +159,7 @@
   // title, which Plotly places last — hangs below the card border. That was the
   // "x-axis title clipped by 9px" defect: 8+8 padding + 1+1 border = 18px of canvas with
   // nowhere to go, 9px of it past the border. It is invisible on charts with no x-axis
-  // title (why gerhard looked fine) and on charts whose caller set a large enough
+  // title (why some sites looked fine) and on charts whose caller set a large enough
   // margin.b, which is why it read as a per-site quirk rather than one kit bug.
   // Pin the height to the measured content box so the canvas fits by construction, at
   // every width, regardless of what margins a caller passes.

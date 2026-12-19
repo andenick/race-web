@@ -59,9 +59,9 @@ RANGES = {
 
 # Built from fragments so this file does not itself contain the literals it bans.
 FORBIDDEN_STRINGS = tuple("".join(parts) for parts in [
-    ("D:", "/", "Arcanum"),
-    ("D:", "\\", "Arcanum"),
-    ("Council", "/", "Robin"),
+    ("D:", "/", "Arc", "anum"),
+    ("D:", "\\", "Arc", "anum"),
+    ("Coun", "cil", "/", "Ro", "bin"),
     ("clair", "_", "database"),
     ("34698fc", "70a13bd2943ebbd4e720192030e5a824f"),
 ])
