@@ -26,6 +26,8 @@ from __future__ import annotations
 
 import csv
 import statistics
+import math
+import datetime as dt
 from collections import defaultdict
 from pathlib import Path
 
@@ -56,13 +58,34 @@ def main() -> int:
 
     # load monthly -> {race: {year: [values]}}
     monthly = defaultdict(lambda: defaultdict(list))
+    months = defaultdict(set)
+    expected = {"LNS14000003": "White", "LNS14000006": "Black or African American",
+                "LNS14000009": "Hispanic or Latino", "LNS14032183": "Asian"}
     with INP.open(encoding="utf-8") as fh:
         for r in csv.DictReader(fh):
-            year = int(r["date"][:4])
             try:
-                monthly[r["race"]][year].append(float(r["value"]))
-            except (ValueError, KeyError):
-                continue
+                d = dt.date.fromisoformat(r["date"])
+                value = float(r["value"])
+                race = r["race"]
+                key = (race, d.year)
+                if (expected[r["series_id"]] != race or not math.isfinite(value)
+                        or not 0 <= value <= 100 or d.day != 1 or d.month in months[key]):
+                    raise ValueError("invalid series, value or duplicate month")
+            except (TypeError, ValueError, KeyError) as exc:
+                print("Invalid input", exc)
+                return 1
+            months[key].add(d.month)
+            monthly[race][d.year].append(value)
+
+    if set(monthly) != set(expected.values()):
+        print("One or more CPS series are absent")
+        return 1
+    white_name, black_name = "White", "Black or African American"
+    for year in range(1972, max(y for _, y in months) + 1):
+        a, b = months[white_name, year], months[black_name, year]
+        if not a or a != b or round(statistics.mean(monthly[white_name][year]), 2) <= 0:
+            print("Invalid or unmatched Black and White month coverage", year)
+            return 1
 
     # --- 1. annual averages ------------------------------------------------
     races = sorted(monthly.keys())
@@ -93,6 +116,7 @@ def main() -> int:
         if y in white and y in black:
             ratio_rows.append({
                 "year": y,
+                "matched_months": len(months[white_name, y]),
                 "white_unemployment": white[y],
                 "black_unemployment": black[y],
                 "black_white_ratio": round(black[y] / white[y], 2),
@@ -106,7 +130,7 @@ def main() -> int:
         w = csv.DictWriter(fh, fieldnames=["year", "white_unemployment",
                           "black_unemployment", "black_white_ratio",
                           "black_white_gap_pp", "hispanic_unemployment",
-                          "hispanic_white_ratio", "asian_unemployment"])
+                          "hispanic_white_ratio", "asian_unemployment", "matched_months"])
         w.writeheader(); w.writerows(ratio_rows)
     print(f"Wrote {ratio_path} ({len(ratio_rows)} years)")
 

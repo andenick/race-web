@@ -36,6 +36,9 @@ from __future__ import annotations
 import csv
 import sys
 import urllib.request
+import datetime as dt
+import math
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -75,21 +78,31 @@ def _fetch(sid: str) -> list[tuple[str, str]]:
 
 def main() -> int:
     out_path = OUT / "unemployment_monthly.csv"
-    total = 0
-    with out_path.open("w", newline="", encoding="utf-8") as fh:
-        w = csv.writer(fh)
-        w.writerow(["date", "series_id", "race", "value"])
-        for sid, race in SERIES.items():
-            try:
-                obs = _fetch(sid)
-            except Exception as e:
-                print(f"  {sid} ({race}): FAILED {repr(e)[:100]}", file=sys.stderr)
-                return 1
+    staged = []
+    for sid, race in SERIES.items():
+        try:
+            obs = _fetch(sid)
+            if not obs:
+                raise ValueError("No observations")
+            dates = set()
             for date, value in obs:
-                w.writerow([date, sid, race, value])
-            total += len(obs)
-            print(f"  {sid} {race}: {len(obs)} obs  [{obs[0][0]} .. {obs[-1][0]}]")
-    print(f"\nWrote {out_path} ({total} observations)")
+                d = dt.date.fromisoformat(date)
+                if d.day != 1 or d in dates or not math.isfinite(float(value)) or not 0 <= float(value) <= 100:
+                    raise ValueError(f"Invalid observation at {date}")
+                dates.add(d)
+                staged.append((date, sid, race, value))
+        except Exception as e:
+            print(f"  {sid} ({race}): FAILED {repr(e)[:100]}", file=sys.stderr)
+            return 1
+        print(f"  {sid} {race}: {len(obs)} obs  [{obs[0][0]} .. {obs[-1][0]}]")
+    with tempfile.TemporaryDirectory(dir=OUT) as tmp:
+        candidate = Path(tmp) / out_path.name
+        with candidate.open("w", newline="", encoding="utf-8") as fh:
+            w = csv.writer(fh)
+            w.writerow(["date", "series_id", "race", "value"])
+            w.writerows(staged)
+        candidate.replace(out_path)
+    print(f"Wrote {out_path} ({len(staged)} observations)")
     return 0
 
 

@@ -8,7 +8,7 @@ Emits data/processed/VALIDATION_p03_employment.md (PASS/FAIL per check).
 CHECKS:
   V03.1  black_unemployment >= white_unemployment EVERY year (the ~2x regularity)
   V03.2  black_white_ratio in [1.0, 3.5] every year
-  V03.3  Ratio file spans >= 53 years (1972-2025)
+  V03.3  One ratio per year from 1972 through the latest annual pair, including 2025
   V03.4  Annual file has all 4 races for modern years (no expected 2020+ year
          missing White/Black/Hispanic/Asian)
   V03.5  Recession peaks file present and non-empty (informational)
@@ -81,11 +81,30 @@ def main() -> int:
     check("V03.2 ratio-in-range", len(oob) == 0,
           f"{len(oob)} years outside [1.0,3.5]" + (f": {oob[:5]}" if oob else ""))
 
-    # V03.3 -- ratio file spans >= 53 years (1972-2025)
+    # Establish coverage independently of the ratio file. Fail on duplicates.
     yr = sorted(int(r["year"]) for r in ratio)
-    span = (yr[-1] - yr[0] + 1) if yr else 0
-    check("V03.3 ratio-span-53-years", len(yr) >= 53,
-          f"{len(yr)} years ({yr[0]}-{yr[-1]})" if yr else "empty")
+    annual_index = {(int(r["year"]), r["race"]): r for r in annual}
+    latest = max([2025] + [y for y, _ in annual_index])
+    check("V03.3 continuous-unique-years", yr == list(range(1972, latest + 1)),
+          f"{len(yr)} rows, expected one per year from 1972 to {latest}")
+    check("V03.3a unique-annual", bool(annual) and len(annual) == len(annual_index),
+          f"{len(annual)} rows for {len(annual_index)} keys")
+    errors = []
+    for r in ratio:
+        y = int(r["year"])
+        try:
+            w, b = (annual_index[y, race] for race in ("White", "Black or African American"))
+            wr, br = (_f(row["unemployment_rate"]) for row in (w, b))
+            n = int(w["n_months"])
+            if not (0 < wr <= 100 and 0 <= br <= 100 and 6 <= n <= 12
+                    and n == int(b["n_months"]) == int(r["matched_months"])
+                    and wr == _f(r["white_unemployment"]) and br == _f(r["black_unemployment"])
+                    and round(br / wr, 2) == _f(r["black_white_ratio"])
+                    and round(br - wr, 2) == _f(r["black_white_gap_pp"])):
+                errors.append(y)
+        except (ValueError, TypeError, KeyError):
+            errors.append(y)
+    check("V03.3b reconcile-ratios", not errors, f"Years with inconsistent inputs or arithmetic {errors}")
 
     # V03.4 -- annual file has all 4 races for modern years (2020+)
     modern = [y for y in range(2020, (max(int(r["year"]) for r in annual) if annual else 2020) + 1)]

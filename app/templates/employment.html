@@ -4,74 +4,34 @@
 {% block content %}
 <section class="hero">
   <h1>The Employment Gap</h1>
-  <p class="lede">The Black-to-White unemployment ratio, 1972–2024 in complete years
-     (2025 is a partial reading) — a stubborn roughly 2:1 line that has held across
-     half a century of business cycles, from the Volcker recession to the COVID
-     shock.</p>
+  <p class="lede">Black and White unemployment rates and their ratio
+  {% if unemployment %}from {{ unemployment[0].year }} to {{ unemployment[-1].year }}{% endif %}.</p>
 </section>
-
 <section class="prose">
-  <p class="status-note"><strong>Source:</strong> U.S. Bureau of Labor Statistics,
-     <em>Current Population Survey</em> (CPS), annual average unemployment rates by
-     race (1972–2025). Recession shading follows NBER business-cycle dating.
-     <strong>One caveat on the final data point:</strong> every year through 2024 averages
-     twelve monthly observations, but 2025 averages only six (January–June), so the
-     2025 reading is a partial-year figure plotted alongside full-year ones and may
-     move when the rest of the year is published. DuBois harmonizes these
-     public-domain data; the original BLS series remain authoritative.</p>
+  <p class="status-note">U.S. Bureau of Labor Statistics, Current Population Survey.
+  Shading follows NBER business-cycle dates. Each annual ratio divides the average
+  Black unemployment rate by the average White rate.</p>
+  {% if unemployment and unemployment[0].matched_months is not none %}
+    {% for r in unemployment if r.matched_months is not none and r.matched_months < 12 %}
+    <p><b>{{ r.year }} is partial.</b> Both averages use {{ r.matched_months }} matched months.</p>
+    {% endfor %}
+  {% else %}
+    <p>Month counts are unavailable in this export. The latest readings may be partial.</p>
+  {% endif %}
 </section>
-
 <section class="prose">
   <div id="employment-chart" class="chart"></div>
 </section>
 
 <section class="prose">
-  <h2>What the data show</h2>
-  <p>Across the 53 complete years from 1972 to 2024 the Black unemployment rate has
-     averaged <strong>2.12&times;</strong> the White rate — the figure quoted
-     elsewhere on this site, which excludes the partial 2025 reading. (Including
-     2025 would put it at 2.11&times;.) The ratio is remarkably stable:
-     it never fell below 1.58&times; (2020, the COVID year, when both rates surged
-     together) and reached as high as 2.57&times; in 1989. Recessions raise both
-     rates, and the absolute gap between them usually widens in downturns — in the
-     1981–82 Volcker recession Black unemployment climbed to a postwar peak near
-     <strong>20&thinsp;%</strong> while White unemployment peaked around
-     9.6&thinsp;%.</p>
-  <p>In every single year on record a Black American was at least 1.5&times; as
-     likely to be unemployed as a White American. But the shaded recession bands on
-     the chart above hold a genuine surprise, and it runs against the intuition that
-     downturns simply stretch the gap: the dotted ratio line <em>falls</em> in every
-     one of them. It dropped from 2.34&times; to 2.20&times; across 1981–82, from
-     2.36&times; to 2.05&times; across 1990–91, from 2.18&times; to 2.07&times;
-     across 2000–01, from 1.95&times; to 1.74&times; across 2008–09, and from
-     1.86&times; to 1.58&times; across 2019–20 — the lowest reading in the whole
-     54-year series.</p>
-  <p>The ratio and the gap are measuring different things, and in a slump they move
-     in opposite directions. White unemployment rises by the larger <em>multiple</em>,
-     off a much lower base, which compresses the ratio; Black unemployment rises by
-     the larger number of <em>percentage points</em>, which widens the absolute gap.
-     The COVID year is the clean case: the White rate more than doubled, from
-     3.3&thinsp;% to 7.3&thinsp;%, while the Black rate rose from 6.1&thinsp;% to
-     11.6&thinsp;% — a 1.9-fold rise. So the ratio fell to its record low of
-     1.58&times; at the very moment the gap widened from 2.8 to 4.2 percentage
-     points. That gap-widening holds in four of those five recessions; 1990–91 is
-     the exception, where the gap held roughly flat (6.6 to 6.4 points) before
-     opening to 7.6 points in 1992.</p>
-  <p>The corollary is that the ratio peaks late in long expansions rather than in
-     slumps: its two highest readings are 2.57&times; in 1989 and
-     2.48&times; in 1988, when the White rate had fallen to 4.5&thinsp;% and
-     4.7&thinsp;% — levels the Black rate has never once reached in this series,
-     whose own floor is 5.5&thinsp;% (2023). A tight labor market pulls the White
-     rate down further than it ever pulls the Black rate.</p>
+  <h2>How to read the chart</h2>
+  <p>At a ratio of 2 the Black rate is twice the White rate. A smaller ratio can
+     coincide with a wider gap in percentage points if both rates rise. Compare
+     the levels as well as the ratio.</p>
 </section>
-
 <section class="prose">
   <h2>Recession peaks by race</h2>
-  <p>Six of the seven major downturns since 1973 drove Black unemployment into
-     double digits. The 2001 dot-com recession is the lone exception, peaking at
-     9.8&thinsp;% — still twice the White peak of 4.9&thinsp;%. The table below
-     records the peak unemployment rate reached by each group during NBER-dated
-     recessions.</p>
+  <p>The maximum monthly rate for each group can occur in a different month of the same recession.</p>
   <table class="ark-table">
     <thead>
       <tr><th>Recession</th><th>Black peak</th><th>White peak</th><th>Hispanic peak</th></tr>
@@ -154,7 +114,7 @@ var annotations = [{
 }];
 
 var layoutExtra = {
-  title: "Black vs White unemployment rate and ratio (1972–2025)",
+  title: "Black and White unemployment rates and ratio",
   margin: { l: 60, r: 64, t: 52, b: 44 },
   height: 480,
   xaxis: { title: { text: "Year" }, dtick: 5 },

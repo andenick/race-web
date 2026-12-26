@@ -1,0 +1,9 @@
+[
+  "README.md",
+  "LICENSE",
+  "DATA_MANIFEST.md",
+  "anu/README.md",
+  "app/__init__.py",
+  "build_bundle.py",
+  "paths.py"
+]

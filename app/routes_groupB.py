@@ -91,6 +91,7 @@ def _load_unemployment_ratio() -> list[dict]:
                     "white": _f(row["white_unemployment"]),
                     "black": _f(row["black_unemployment"]),
                     "ratio": _f(row["black_white_ratio"]),
+                    "matched_months": int(row["matched_months"]) if row.get("matched_months") else None,
                     "gap_pp": _f(row["black_white_gap_pp"]),
                     "hispanic": _f(row["hispanic_unemployment"]),
                     "asian": _f(row["asian_unemployment"]),
